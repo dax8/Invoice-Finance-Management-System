@@ -21,7 +21,11 @@ export async function signIn(_prev: FormState, formData: FormData): Promise<Form
     email: String(formData.get('email') ?? '').trim(),
     password: String(formData.get('password') ?? ''),
   });
-  if (error) return { error: 'auth.invalid' };
+  if (error) {
+    // Logged on the server so config problems (bad key, no network) are visible in the terminal.
+    console.error('[signIn]', error.status, error.message);
+    return { error: error.message.toLowerCase().includes('invalid login') ? 'auth.invalid' : 'common.error' };
+  }
   redirect('/dashboard');
 }
 
