@@ -5,7 +5,7 @@ import { getProfile } from '@/lib/auth';
 import { getT } from '@/lib/i18n/server';
 import { fmtDate, money, sum } from '@/lib/format';
 import type { InvoiceRow } from '@/lib/types';
-import { EmptyRow, PageHeader, StatusBadge, TableCard } from '@/components/ui';
+import { EmptyRow, ErrorBanner, PageHeader, StatusBadge, TableCard } from '@/components/ui';
 import { COLORS, MiniBars, MiniLine, SparkCard } from '@/components/charts';
 import { AgingChart, InvoiceStatusDonut, InvoicedVsCollected } from '@/components/FinanceCharts';
 import { lastMonths, monthKey, perMonth, sumBy, type PaymentStat } from '@/lib/stats';
@@ -27,7 +27,7 @@ export default async function InvoicesPage({
   const tab = sp.status === 'paid' || sp.status === 'unpaid' ? sp.status : 'all';
   const page = Math.max(1, Number(sp.page) || 1);
 
-  const [{ data: all }, { data: payData }] = await Promise.all([
+  const [{ data: all, error: allError }, { data: payData }] = await Promise.all([
     supabase.from('invoice_overview').select('issue_date, due_date, total, paid, balance, status'),
     supabase.from('customer_payments').select('paid_at, amount, confirmed'),
   ]);
@@ -58,7 +58,9 @@ export default async function InvoicesPage({
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
   if (tab === 'paid') query = query.eq('status', 'paid');
   if (tab === 'unpaid') query = query.neq('status', 'paid');
-  const { data, count } = await query;
+  const { data, count, error: listError } = await query;
+  const loadError = allError ?? listError;
+  if (loadError) console.error('[invoices]', loadError.message);
   const rows = (data ?? []) as InvoiceRow[];
   const pages = Math.max(1, Math.ceil((count ?? 0) / PAGE_SIZE));
 
@@ -67,6 +69,7 @@ export default async function InvoicesPage({
   return (
     <>
       <PageHeader title={t('inv.title')} />
+      <ErrorBanner message={loadError?.message} />
 
       <div className="mb-6 grid gap-4 lg:grid-cols-4">
         <div className="rounded-2xl bg-gradient-to-br from-brand-400 to-brand-600 p-5 text-white shadow-sm">

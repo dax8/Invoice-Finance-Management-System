@@ -22,7 +22,12 @@ export async function getProfileOrNull(): Promise<Profile | null> {
     .select('id, full_name, role, customer_id, supplier_id')
     .eq('id', user.id)
     .maybeSingle();
-  return (data as Profile | null) ?? null;
+  const profile = (data as Profile | null) ?? null;
+  if (!profile) return null;
+  // A customer/supplier login without a linked company would only ever see empty pages.
+  if (profile.role === 'customer' && !profile.customer_id) return null;
+  if (profile.role === 'supplier' && !profile.supplier_id) return null;
+  return profile;
 }
 
 /** For pages: signed-in user with a profile, otherwise redirect. */

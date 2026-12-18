@@ -43,6 +43,18 @@ if (listError) {
 }
 const existing = new Map(existingList.users.map((x) => [x.email, x]));
 
+// The profiles row is what the app and the RLS policies read: keep it in sync with app_metadata.
+async function syncProfile(id, u) {
+  const { error } = await supabase.from('profiles').upsert({
+    id,
+    full_name: u.full_name,
+    role: u.app.role,
+    customer_id: u.app.customer_id ?? null,
+    supplier_id: u.app.supplier_id ?? null,
+  });
+  if (error) console.log(`      profile sync FAILED for ${u.email}: ${error.message}`);
+}
+
 for (const u of users) {
   const found = existing.get(u.email);
   if (found) {
@@ -53,9 +65,10 @@ for (const u of users) {
       user_metadata: { full_name: u.full_name },
     });
     console.log(error ? `FAIL  ${u.email}: ${error.message}` : `reset ${u.email} (${u.app.role}) - password set to SEED_PASSWORD`);
+    if (!error) await syncProfile(found.id, u);
     continue;
   }
-  const { error } = await supabase.auth.admin.createUser({
+  const { data, error } = await supabase.auth.admin.createUser({
     email: u.email,
     password,
     email_confirm: true,
@@ -63,4 +76,5 @@ for (const u of users) {
     user_metadata: { full_name: u.full_name },
   });
   console.log(error ? `FAIL  ${u.email}: ${error.message}` : `ok    ${u.email} (${u.app.role})`);
+  if (!error && data?.user) await syncProfile(data.user.id, u);
 }

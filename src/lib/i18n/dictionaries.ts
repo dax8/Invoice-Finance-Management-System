@@ -30,7 +30,7 @@ export const en = {
   'auth.submit': 'Sign in',
   'auth.invalid': 'Invalid email or password.',
   'auth.noAccessTitle': 'No access yet',
-  'auth.noAccessText': 'Your account has no profile. Ask an administrator to set it up.',
+  'auth.noAccessText': 'Your account is not set up yet or is not linked to a company. Ask an administrator.',
 
   'role.admin': 'Administrator',
   'role.customer': 'Customer',
@@ -271,7 +271,7 @@ export const sr: Dict = {
   'auth.submit': 'Prijavi se',
   'auth.invalid': 'Pogrešan email ili lozinka.',
   'auth.noAccessTitle': 'Još nemate pristup',
-  'auth.noAccessText': 'Vaš nalog nema profil. Obratite se administratoru.',
+  'auth.noAccessText': 'Vaš nalog još nije podešen ili nije povezan s firmom. Obratite se administratoru.',
 
   'role.admin': 'Administrator',
   'role.customer': 'Kupac',
