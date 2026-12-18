@@ -19,13 +19,14 @@ export default async function NewSalesOrderPage({
   // product_catalog hides purchase prices and is readable by admins and customers.
   const { data: products } = await supabase
     .from('product_catalog')
-    .select('id, sku, name, sale_price')
+    .select('id, sku, name, brand, sale_price')
     .order('sku');
   const options: OrderProduct[] = (products ?? []).map((p) => ({
     id: p.id,
     sku: p.sku,
     name: p.name,
     price: Number(p.sale_price),
+    brand: p.brand,
   }));
 
   const customers = isAdmin ? ((await supabase.from('customers').select('id, name').order('name')).data ?? []) : undefined;
@@ -42,6 +43,7 @@ export default async function NewSalesOrderPage({
           canEditPrice={isAdmin}
           submitLabel={t('sales.place')}
           initialProductId={sp.product}
+          groupByBrand
         />
       </Card>
     </>

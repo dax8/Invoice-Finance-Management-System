@@ -13,10 +13,13 @@ export interface OrderProduct {
   sku: string;
   price: number;
   partyId?: string | null;
+  /** Supplier/brand name, used by the brand-then-product picker. */
+  brand?: string | null;
 }
 
 interface Line {
   key: number;
+  brand: string;
   productId: string;
   quantity: number;
   unitPrice: number;
@@ -37,6 +40,8 @@ interface Props {
   submitLabel?: string;
   hint?: string;
   initialProductId?: string;
+  /** Sales orders: pick the supplier first, then one of its products, on every line. */
+  groupByBrand?: boolean;
 }
 
 export function OrderForm({
@@ -51,13 +56,14 @@ export function OrderForm({
   submitLabel,
   hint,
   initialProductId,
+  groupByBrand,
 }: Props) {
   const { t, locale } = useI18n();
   const [state, formAction, pending] = useActionState(action, {});
   const [partyId, setPartyId] = useState(parties?.[0]?.id ?? '');
   const [lines, setLines] = useState<Line[]>(() => {
     const p = products.find((x) => x.id === initialProductId);
-    return p ? [{ key: 1, productId: p.id, quantity: 1, unitPrice: p.price }] : [];
+    return p ? [{ key: 1, brand: p.brand ?? '', productId: p.id, quantity: 1, unitPrice: p.price }] : [];
   });
   const [nextKey, setNextKey] = useState(2);
 
@@ -66,12 +72,19 @@ export function OrderForm({
     [products, partyId, filterByParty],
   );
 
+  const brands = useMemo(
+    () => Array.from(new Set(available.map((p) => p.brand).filter((b): b is string => !!b))).sort(),
+    [available],
+  );
+  const forBrand = (brand: string) => (groupByBrand && brand ? available.filter((p) => p.brand === brand) : available);
+
   const total = lines.reduce((acc, l) => acc + l.quantity * l.unitPrice, 0);
 
   function addLine() {
-    const first = available[0];
+    const brand = groupByBrand ? (brands[0] ?? '') : '';
+    const first = forBrand(brand)[0];
     if (!first) return;
-    setLines((ls) => [...ls, { key: nextKey, productId: first.id, quantity: 1, unitPrice: first.price }]);
+    setLines((ls) => [...ls, { key: nextKey, brand, productId: first.id, quantity: 1, unitPrice: first.price }]);
     setNextKey((k) => k + 1);
   }
 
@@ -82,6 +95,11 @@ export function OrderForm({
   function changeProduct(key: number, productId: string) {
     const p = products.find((x) => x.id === productId);
     update(key, { productId, unitPrice: p?.price ?? 0 });
+  }
+
+  function changeBrand(key: number, brand: string) {
+    const first = forBrand(brand)[0];
+    update(key, { brand, productId: first?.id ?? '', unitPrice: first?.price ?? 0 });
   }
 
   function changeParty(id: string) {
@@ -136,10 +154,22 @@ export function OrderForm({
 
         {lines.map((l) => (
           <div key={l.key} className="grid grid-cols-12 items-end gap-3 rounded-xl border border-slate-200 bg-white p-3">
-            <div className="col-span-12 md:col-span-6">
+            {groupByBrand && (
+              <div className="col-span-12 md:col-span-3">
+                <label className={labelCls}>{t('common.supplier')}</label>
+                <select value={l.brand} onChange={(e) => changeBrand(l.key, e.target.value)} className={input}>
+                  {brands.map((b) => (
+                    <option key={b} value={b}>
+                      {b}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+            <div className={groupByBrand ? 'col-span-12 md:col-span-4' : 'col-span-12 md:col-span-6'}>
               <label className={labelCls}>{t('common.product')}</label>
               <select value={l.productId} onChange={(e) => changeProduct(l.key, e.target.value)} className={input}>
-                {available.map((p) => (
+                {forBrand(l.brand).map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.sku} – {p.name}
                   </option>
@@ -157,7 +187,7 @@ export function OrderForm({
                 className={input}
               />
             </div>
-            <div className="col-span-5 md:col-span-3">
+            <div className={groupByBrand ? 'col-span-5 md:col-span-2' : 'col-span-5 md:col-span-3'}>
               <label className={labelCls}>{t('common.unitPrice')}</label>
               <input
                 type="number"
