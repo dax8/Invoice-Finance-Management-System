@@ -5,6 +5,7 @@ import { getT } from '@/lib/i18n/server';
 import { fmtDate, money } from '@/lib/format';
 import { EmptyRow, PageHeader, TableCard } from '@/components/ui';
 import { td, th } from '@/components/styles';
+import { SupplierPaymentsChart } from '@/components/FinanceCharts';
 
 interface Row {
   id: string;
@@ -30,6 +31,7 @@ export default async function SupplierPaymentsPage() {
   return (
     <>
       <PageHeader title={t('pay.supplierTitle')} />
+      <SupplierPaymentsChart payments={rows.map((r) => ({ paid_at: r.paid_at, amount: r.amount }))} />
       <TableCard>
         <thead className="bg-slate-50">
           <tr>

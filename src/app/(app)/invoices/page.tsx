@@ -5,7 +5,10 @@ import { getProfile } from '@/lib/auth';
 import { getT } from '@/lib/i18n/server';
 import { fmtDate, money, sum } from '@/lib/format';
 import type { InvoiceRow } from '@/lib/types';
-import { Card, EmptyRow, PageHeader, StatCard, StatusBadge, TableCard } from '@/components/ui';
+import { EmptyRow, PageHeader, StatusBadge, TableCard } from '@/components/ui';
+import { COLORS, MiniBars, MiniLine, SparkCard } from '@/components/charts';
+import { AgingChart, InvoiceStatusDonut, InvoicedVsCollected } from '@/components/FinanceCharts';
+import { lastMonths, monthKey, perMonth, sumBy, type PaymentStat } from '@/lib/stats';
 import { th, td } from '@/components/styles';
 import clsx from 'clsx';
 
@@ -24,13 +27,29 @@ export default async function InvoicesPage({
   const tab = sp.status === 'paid' || sp.status === 'unpaid' ? sp.status : 'all';
   const page = Math.max(1, Number(sp.page) || 1);
 
-  const { data: all } = await supabase.from('invoice_overview').select('total, paid, balance, status');
-  const rowsAll = (all ?? []) as Pick<InvoiceRow, 'total' | 'paid' | 'balance' | 'status'>[];
+  const [{ data: all }, { data: payData }] = await Promise.all([
+    supabase.from('invoice_overview').select('issue_date, due_date, total, paid, balance, status'),
+    supabase.from('customer_payments').select('paid_at, amount, confirmed'),
+  ]);
+  const rowsAll = (all ?? []) as Pick<InvoiceRow, 'issue_date' | 'due_date' | 'total' | 'paid' | 'balance' | 'status'>[];
+  const payments = (payData ?? []) as PaymentStat[];
   const outstanding = sum(rowsAll, (r) => r.balance);
   const overdue = sum(rowsAll.filter((r) => r.status === 'overdue'), (r) => r.balance);
   const unpaid = sum(rowsAll.filter((r) => r.status === 'unpaid' || r.status === 'partial'), (r) => r.balance);
   const paid = sum(rowsAll, (r) => r.paid);
   const overduePct = outstanding > 0 ? Math.round((overdue / outstanding) * 100) : 0;
+
+  // small charts for the stat tiles (last 6 months)
+  const months = lastMonths(6, locale);
+  const paidSeries = perMonth(sumBy(payments.filter((p) => p.confirmed), (p) => monthKey(p.paid_at), (p) => Number(p.amount)), months);
+  const unpaidSeries = perMonth(
+    sumBy(rowsAll.filter((r) => r.status === 'unpaid' || r.status === 'partial'), (r) => monthKey(r.issue_date), (r) => Number(r.balance)),
+    months,
+  );
+  const overdueSeries = perMonth(
+    sumBy(rowsAll.filter((r) => r.status === 'overdue'), (r) => monthKey(r.issue_date), (r) => Number(r.balance)),
+    months,
+  );
 
   let query = supabase
     .from('invoice_overview')
@@ -64,9 +83,25 @@ export default async function InvoicesPage({
             <div className="h-full rounded-full bg-cyan-300" style={{ width: `${overduePct}%` }} />
           </div>
         </div>
-        <StatCard label={t('status.paid')} value={money(paid, locale)} tone="brand" />
-        <StatCard label={t('status.unpaid')} value={money(unpaid, locale)} tone="blue" />
-        <StatCard label={t('status.overdue')} value={money(overdue, locale)} tone="orange" />
+        <SparkCard label={t('status.paid')} value={money(paid, locale)} tone="brand">
+          <MiniBars values={paidSeries} color={COLORS.brand} />
+        </SparkCard>
+        <SparkCard label={t('status.unpaid')} value={money(unpaid, locale)} tone="blue">
+          <MiniLine values={unpaidSeries} color={COLORS.open} id="spark-unpaid" />
+        </SparkCard>
+        <SparkCard label={t('status.overdue')} value={money(overdue, locale)} tone="orange">
+          <MiniBars values={overdueSeries} color={COLORS.overdue} />
+        </SparkCard>
+      </div>
+
+      <div className="mb-6 grid gap-4 lg:grid-cols-3">
+        <InvoicedVsCollected invoices={rowsAll} payments={payments} className="lg:col-span-2" />
+        <div className="space-y-4">
+          <InvoiceStatusDonut invoices={rowsAll} />
+        </div>
+      </div>
+      <div className="mb-6">
+        <AgingChart invoices={rowsAll} />
       </div>
 
       <div className="mb-4 inline-flex rounded-xl bg-slate-100 p-1 text-sm">

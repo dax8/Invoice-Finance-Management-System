@@ -3,6 +3,8 @@ import { requireRole } from '@/lib/auth';
 import { getT } from '@/lib/i18n/server';
 import { money, sum } from '@/lib/format';
 import { PageHeader, StatCard, TableCard } from '@/components/ui';
+import { BalanceBars } from '@/components/FinanceCharts';
+import { COLORS } from '@/components/charts';
 import { td, th } from '@/components/styles';
 
 export default async function DebtsPage() {
@@ -24,6 +26,39 @@ export default async function DebtsPage() {
         <StatCard label={t('dash.receivables')} value={money(receivable, locale)} tone="green" />
         <StatCard label={t('dash.payables')} value={money(payable, locale)} tone="orange" />
         <StatCard label={t('common.balance')} value={money(receivable - payable, locale)} tone="brand" />
+      </div>
+
+      <div className="mb-8 grid gap-6 xl:grid-cols-2">
+        <BalanceBars
+          title={t('chart.customerBalances')}
+          legend={[
+            { name: t('status.paid'), color: COLORS.paid },
+            { name: t('chart.notDue'), color: COLORS.open },
+            { name: t('common.overdue'), color: COLORS.overdue },
+          ]}
+          rows={(customers ?? []).map((c) => ({
+            label: c.name as string,
+            parts: [
+              { value: Number(c.paid), color: COLORS.paid, title: t('status.paid') },
+              { value: Number(c.outstanding) - Number(c.overdue), color: COLORS.open, title: t('chart.notDue') },
+              { value: Number(c.overdue), color: COLORS.overdue, title: t('common.overdue') },
+            ],
+          }))}
+        />
+        <BalanceBars
+          title={t('chart.supplierBalances')}
+          legend={[
+            { name: t('common.paid'), color: COLORS.paid },
+            { name: t('common.owed'), color: COLORS.overdue },
+          ]}
+          rows={(suppliers ?? []).map((s) => ({
+            label: s.name as string,
+            parts: [
+              { value: Number(s.paid), color: COLORS.paid, title: t('common.paid') },
+              { value: Number(s.owed), color: COLORS.overdue, title: t('common.owed') },
+            ],
+          }))}
+        />
       </div>
 
       <h2 className="mb-2 text-sm font-semibold text-slate-700">{t('debts.customers')}</h2>

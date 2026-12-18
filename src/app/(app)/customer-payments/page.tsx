@@ -6,6 +6,7 @@ import { fmtDate, money } from '@/lib/format';
 import { EmptyRow, ErrorBanner, PageHeader, StatusBadge, TableCard } from '@/components/ui';
 import { btnSecondary, td, th } from '@/components/styles';
 import { confirmCustomerPayment } from '@/actions/sales';
+import { CustomerPaymentsChart } from '@/components/FinanceCharts';
 
 interface Row {
   id: string;
@@ -39,6 +40,7 @@ export default async function CustomerPaymentsPage({
     <>
       <PageHeader title={isAdmin ? t('pay.customerTitle') : t('pay.myTitle')} />
       <ErrorBanner message={sp.error ? t(sp.error) : undefined} />
+      <CustomerPaymentsChart payments={rows.map((r) => ({ paid_at: r.paid_at, amount: r.amount, confirmed: r.confirmed }))} />
       <TableCard>
         <thead className="bg-slate-50">
           <tr>

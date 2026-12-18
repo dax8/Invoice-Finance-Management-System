@@ -157,6 +157,19 @@ begin
     '[{"sku":"SAM-RT38","q":10}]');
 
   -- ===== Sales orders and invoices =====
+  -- older, fully paid invoices so the monthly charts cover about six months
+  so := pg_temp.add_so('Tehnomedija', -150, 'delivered', '[{"sku":"SONY-KD55X75","q":6},{"sku":"SAM-QE55Q60","q":4}]');
+  inv := pg_temp.add_invoice(so, -148);
+  perform pg_temp.add_cust_payment(inv, 100, -120, true, 'bank_transfer', 'Uplata po fakturi');
+
+  so := pg_temp.add_so('Gigatron', -135, 'delivered', '[{"sku":"SAM-AR12WF","q":10},{"sku":"SAM-RB38","q":6}]');
+  inv := pg_temp.add_invoice(so, -133);
+  perform pg_temp.add_cust_payment(inv, 100, -95, true, 'bank_transfer', 'Uplata po fakturi');
+
+  so := pg_temp.add_so('Tehnomanija', -110, 'delivered', '[{"sku":"LG-GBB72","q":5},{"sku":"LG-55UR78","q":8}]');
+  inv := pg_temp.add_invoice(so, -108);
+  perform pg_temp.add_cust_payment(inv, 100, -70, true, 'bank_transfer', 'Uplata po fakturi');
+
   -- paid in full
   so := pg_temp.add_so('Tehnomanija', -70, 'delivered', '[{"sku":"SAM-QE55Q60","q":20},{"sku":"SAM-RB38","q":15}]');
   inv := pg_temp.add_invoice(so, -68);

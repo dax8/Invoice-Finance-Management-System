@@ -5,6 +5,8 @@ import { getT } from '@/lib/i18n/server';
 import { fmtDate, money, sum } from '@/lib/format';
 import type { InvoiceRow, PurchaseOrderRow } from '@/lib/types';
 import { Card, PageHeader, StatCard, StatusBadge } from '@/components/ui';
+import { AgingChart, InvoiceStatusDonut, InvoicedVsCollected, OrderedVsPaid } from '@/components/FinanceCharts';
+import type { InvoiceStat, OrderStat, PaymentStat } from '@/lib/stats';
 
 export default async function DashboardPage() {
   const profile = await getProfile();
@@ -14,7 +16,7 @@ export default async function DashboardPage() {
   const hello = t('common.hello', { name: profile.full_name ?? '' });
 
   if (profile.role === 'admin') {
-    const [customers, suppliers, transit, pending, pos, invoices, stock] = await Promise.all([
+    const [customers, suppliers, transit, pending, pos, invoices, stock, allInv, pays, poStats] = await Promise.all([
       supabase.from('customer_balances').select('outstanding, overdue'),
       supabase.from('supplier_balances').select('owed'),
       supabase.from('shipments').select('id', { count: 'exact', head: true }).in('status', ['in_transit', 'at_customs']),
@@ -22,6 +24,9 @@ export default async function DashboardPage() {
       supabase.from('purchase_order_overview').select('*').order('created_at', { ascending: false }).limit(5),
       supabase.from('invoice_overview').select('*').order('created_at', { ascending: false }).limit(5),
       supabase.from('products').select('stock_qty'),
+      supabase.from('invoice_overview').select('issue_date, due_date, total, paid, balance, status'),
+      supabase.from('customer_payments').select('paid_at, amount, confirmed'),
+      supabase.from('purchase_order_overview').select('order_date, total, paid, status'),
     ]);
     return (
       <>
@@ -34,6 +39,12 @@ export default async function DashboardPage() {
           <StatCard label={t('dash.pendingOrders')} value={String(pending.count ?? 0)} tone="brand" />
           <StatCard label={t('dash.stockUnits')} value={String(sum(stock.data, (r) => r.stock_qty))} tone="brand" />
         </div>
+        <div className="mt-8 grid gap-6 xl:grid-cols-3">
+          <InvoicedVsCollected invoices={(allInv.data ?? []) as InvoiceStat[]} payments={(pays.data ?? []) as PaymentStat[]} className="xl:col-span-2" />
+          <AgingChart invoices={(allInv.data ?? []) as InvoiceStat[]} />
+          <OrderedVsPaid orders={(poStats.data ?? []) as OrderStat[]} className="xl:col-span-2" />
+          <InvoiceStatusDonut invoices={(allInv.data ?? []) as InvoiceStat[]} />
+        </div>
         <div className="mt-8 grid gap-6 xl:grid-cols-2">
           <RecentPOs rows={(pos.data ?? []) as PurchaseOrderRow[]} title={t('dash.recentPOs')} />
           <RecentInvoices rows={(invoices.data ?? []) as InvoiceRow[]} title={t('dash.recentInvoices')} />
@@ -43,10 +54,12 @@ export default async function DashboardPage() {
   }
 
   if (profile.role === 'customer') {
-    const [balance, open, invoices] = await Promise.all([
+    const [balance, open, invoices, allInv, pays] = await Promise.all([
       supabase.from('customer_balances').select('outstanding, overdue'),
       supabase.from('sales_orders').select('id', { count: 'exact', head: true }).in('status', ['pending', 'confirmed', 'shipped']),
       supabase.from('invoice_overview').select('*').order('issue_date', { ascending: false }).limit(5),
+      supabase.from('invoice_overview').select('issue_date, due_date, total, paid, balance, status'),
+      supabase.from('customer_payments').select('paid_at, amount, confirmed'),
     ]);
     return (
       <>
@@ -56,6 +69,10 @@ export default async function DashboardPage() {
           <StatCard label={t('dash.overdue')} value={money(sum(balance.data, (r) => r.overdue), locale)} tone="red" />
           <StatCard label={t('dash.openOrders')} value={String(open.count ?? 0)} tone="brand" />
         </div>
+        <div className="mt-8 grid gap-6 xl:grid-cols-3">
+          <InvoicedVsCollected invoices={(allInv.data ?? []) as InvoiceStat[]} payments={(pays.data ?? []) as PaymentStat[]} className="xl:col-span-2" />
+          <InvoiceStatusDonut invoices={(allInv.data ?? []) as InvoiceStat[]} />
+        </div>
         <div className="mt-8">
           <RecentInvoices rows={(invoices.data ?? []) as InvoiceRow[]} title={t('dash.recentInvoices')} />
         </div>
@@ -63,11 +80,12 @@ export default async function DashboardPage() {
     );
   }
 
-  const [balance, open, transit, pos] = await Promise.all([
+  const [balance, open, transit, pos, poStats] = await Promise.all([
     supabase.from('supplier_balances').select('owed'),
     supabase.from('purchase_orders').select('id', { count: 'exact', head: true }).in('status', ['ordered', 'confirmed', 'shipped', 'in_customs']),
     supabase.from('shipments').select('id', { count: 'exact', head: true }).in('status', ['in_transit', 'at_customs']),
     supabase.from('purchase_order_overview').select('*').order('created_at', { ascending: false }).limit(5),
+    supabase.from('purchase_order_overview').select('order_date, total, paid, status'),
   ]);
   return (
     <>
@@ -76,6 +94,9 @@ export default async function DashboardPage() {
         <StatCard label={t('dash.owedToYou')} value={money(sum(balance.data, (r) => r.owed), locale)} tone="green" />
         <StatCard label={t('dash.openPOs')} value={String(open.count ?? 0)} tone="brand" />
         <StatCard label={t('dash.inTransit')} value={String(transit.count ?? 0)} tone="blue" />
+      </div>
+      <div className="mt-8">
+        <OrderedVsPaid orders={(poStats.data ?? []) as OrderStat[]} />
       </div>
       <div className="mt-8">
         <RecentPOs rows={(pos.data ?? []) as PurchaseOrderRow[]} title={t('dash.recentPOs')} />
