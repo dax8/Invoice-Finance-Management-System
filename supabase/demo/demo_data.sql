@@ -112,34 +112,36 @@ begin
   po := pg_temp.add_po('Samsung', -120, -75, 'received',
     '[{"sku":"SAM-QE55Q60","q":80},{"sku":"SAM-QE65Q70","q":40},{"sku":"SAM-RB38","q":60},{"sku":"SAM-AR12WF","q":100}]');
   perform pg_temp.add_ship(po, 'delivered', 'Maersk', 'MSKU4417201', 'Busan', -112, -78, 4200, 11800, -76, -74);
-  perform pg_temp.add_po_payment(po, 50, -110, 'Advance 50%');
-  perform pg_temp.add_po_payment(po, 50, -72, 'Balance after delivery');
+  perform pg_temp.add_po_payment(po, 50, -110, 'Avans 50%');
+  perform pg_temp.add_po_payment(po, 50, -72, 'Preostali iznos nakon isporuke');
 
   po := pg_temp.add_po('LG', -95, -55, 'received',
     '[{"sku":"LG-OLED55C4","q":20},{"sku":"LG-55UR78","q":60},{"sku":"LG-S12ET","q":80},{"sku":"LG-GBB72","q":50}]');
   perform pg_temp.add_ship(po, 'delivered', 'MSC', 'MSCU8820145', 'Busan', -88, -58, 3900, 9700, -57, -54);
-  perform pg_temp.add_po_payment(po, 40, -90, 'Advance 40%');
-  perform pg_temp.add_po_payment(po, 60, -50, 'Balance');
+  perform pg_temp.add_po_payment(po, 40, -90, 'Avans 40%');
+  perform pg_temp.add_po_payment(po, 60, -50, 'Preostali iznos');
 
   po := pg_temp.add_po('Sony', -80, -40, 'received',
     '[{"sku":"SONY-KD55X75","q":50},{"sku":"SONY-KD65X80","q":30},{"sku":"SONY-KD50X75","q":40}]');
   perform pg_temp.add_ship(po, 'delivered', 'Hapag-Lloyd', 'HLXU3309876', 'Yokohama', -74, -45, 5100, 8400, -43, -41);
-  perform pg_temp.add_po_payment(po, 70, -75, 'Advance 70%');          -- 30% still owed
+  perform pg_temp.add_po_payment(po, 70, -75, 'Avans 70%');          -- 30% still owed
 
   po := pg_temp.add_po('Samsung', -45, -12, 'received',
     '[{"sku":"SAM-AR18WF","q":60},{"sku":"SAM-RS68","q":25},{"sku":"SAM-RT38","q":40}]');
   perform pg_temp.add_ship(po, 'delivered', 'Maersk', 'MSKU5521090', 'Busan', -38, -14, 3600, 7900, -12, -10);
-  perform pg_temp.add_po_payment(po, 30, -40, 'Advance 30%');          -- 70% still owed
+  perform pg_temp.add_po_payment(po, 30, -40, 'Avans 30%');
+  perform pg_temp.add_po_payment(po, 20, -15, 'Dodatna uplata po isporuci');   -- 50% still owed
 
   -- ===== Purchase orders: still in the import pipeline =====
   po := pg_temp.add_po('LG', -30, -3, 'in_customs',
     '[{"sku":"LG-S18ET","q":50},{"sku":"LG-GSBV70","q":30},{"sku":"LG-OLED65C4","q":15}]');
   perform pg_temp.add_ship(po, 'at_customs', 'MSC', 'MSCU9917733', 'Busan', -24, -3, 3300, 0, null, null);
-  perform pg_temp.add_po_payment(po, 40, -28, 'Advance 40%');
+  perform pg_temp.add_po_payment(po, 40, -28, 'Avans 40%');
 
   po := pg_temp.add_po('Sony', -18, 9, 'shipped',
     '[{"sku":"SONY-KD75X80","q":20},{"sku":"SONY-KD65X80","q":25}]');
   perform pg_temp.add_ship(po, 'in_transit', 'MSC', 'MSCU6104418', 'Yokohama', -12, 9, 4700, 0, null, null);
+  perform pg_temp.add_po_payment(po, 30, -16, 'Avans 30%');
 
   po := pg_temp.add_po('Samsung', -10, 28, 'confirmed',
     '[{"sku":"SAM-QE65Q70","q":30},{"sku":"SAM-AR12WF","q":40}]');
@@ -163,7 +165,7 @@ begin
   -- overdue, partly paid
   so := pg_temp.add_so('Gigatron', -65, 'delivered', '[{"sku":"SAM-QE55Q60","q":25},{"sku":"SAM-AR12WF","q":30},{"sku":"SAM-QE65Q70","q":10}]');
   inv := pg_temp.add_invoice(so, -63);
-  perform pg_temp.add_cust_payment(inv, 60, -30, true, 'bank_transfer', 'Delimicna uplata');
+  perform pg_temp.add_cust_payment(inv, 60, -30, true, 'bank_transfer', 'Delimična uplata');
 
   -- paid in full
   so := pg_temp.add_so('Tehnomedija', -55, 'delivered', '[{"sku":"LG-OLED55C4","q":8},{"sku":"LG-55UR78","q":20},{"sku":"LG-S12ET","q":25}]');
@@ -186,7 +188,7 @@ begin
   -- unpaid, not yet due, customer has reported a payment that waits for confirmation
   so := pg_temp.add_so('Tehnomanija', -25, 'delivered', '[{"sku":"SAM-AR12WF","q":25},{"sku":"SAM-RS68","q":8}]');
   inv := pg_temp.add_invoice(so, -23);
-  perform pg_temp.add_cust_payment(inv, 100, -1, false, 'bank_transfer', 'Uplaceno juce');
+  perform pg_temp.add_cust_payment(inv, 100, -1, false, 'bank_transfer', 'Uplaćeno juče');
 
   -- shipped, invoiced, unpaid
   so := pg_temp.add_so('Gigatron', -15, 'shipped', '[{"sku":"SAM-AR18WF","q":20},{"sku":"SAM-RT38","q":12},{"sku":"LG-OLED55C4","q":6}]');
@@ -203,6 +205,27 @@ begin
   -- waiting for admin confirmation
   so := pg_temp.add_so('Gigatron', -3, 'pending', '[{"sku":"SAM-AR12WF","q":30},{"sku":"SAM-RS68","q":10}]');
   so := pg_temp.add_so('Tehnomedija', -2, 'pending', '[{"sku":"SONY-KD65X80","q":8},{"sku":"SAM-QE55Q60","q":12}]');
+
+  -- paid in full in two instalments
+  so := pg_temp.add_so('Gigatron', -85, 'delivered', '[{"sku":"SAM-RT38","q":10},{"sku":"LG-GBB72","q":10}]');
+  inv := pg_temp.add_invoice(so, -83);
+  perform pg_temp.add_cust_payment(inv, 40, -60, true, 'bank_transfer', 'Prva rata');
+  perform pg_temp.add_cust_payment(inv, 60, -35, true, 'bank_transfer', 'Druga rata');
+
+  -- overdue, partly paid in cash
+  so := pg_temp.add_so('Tehnomanija', -60, 'delivered', '[{"sku":"SONY-KD50X75","q":8},{"sku":"LG-S12ET","q":10}]');
+  inv := pg_temp.add_invoice(so, -58);
+  perform pg_temp.add_cust_payment(inv, 30, -40, true, 'cash', 'Gotovinska uplata');
+
+  -- paid by card
+  so := pg_temp.add_so('Tehnomedija', -20, 'delivered', '[{"sku":"SAM-RS68","q":5},{"sku":"SAM-AR18WF","q":10}]');
+  inv := pg_temp.add_invoice(so, -18);
+  perform pg_temp.add_cust_payment(inv, 100, -5, true, 'card', 'Kartica');
+
+  -- unpaid, half of it reported by the customer and waiting for confirmation
+  so := pg_temp.add_so('Tehnomanija', -12, 'delivered', '[{"sku":"SAM-QE55Q60","q":10}]');
+  inv := pg_temp.add_invoice(so, -10);
+  perform pg_temp.add_cust_payment(inv, 50, -2, false, 'bank_transfer', 'Uplaćeno, čeka potvrdu');
 
   -- cancelled
   so := pg_temp.add_so('Tehnomanija', -90, 'cancelled', '[{"sku":"SAM-RB38","q":5}]');

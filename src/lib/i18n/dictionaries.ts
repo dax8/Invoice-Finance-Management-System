@@ -310,7 +310,7 @@ export const sr: Dict = {
   'common.ordered': 'Naručeno',
   'common.invoiced': 'Fakturisano',
   'common.outstanding': 'Nenaplaćeno',
-  'common.overdue': 'U docnji',
+  'common.overdue': 'Dospelo',
   'common.owed': 'Dugujemo',
   'common.name': 'Naziv',
   'common.hello': 'Zdravo, {name}',
@@ -336,7 +336,7 @@ export const sr: Dict = {
   'status.paid': 'Plaćeno',
   'status.unpaid': 'Neplaćeno',
   'status.partial': 'Delimično plaćeno',
-  'status.overdue': 'U docnji',
+  'status.overdue': 'Kasni',
   'status.reported': 'Čeka potvrdu',
   'status.confirmedPayment': 'Potvrđeno',
 
@@ -357,7 +357,7 @@ export const sr: Dict = {
 
   'dash.receivables': 'Potraživanja',
   'dash.receivablesHint': 'Kupci nam duguju',
-  'dash.overdue': 'U docnji',
+  'dash.overdue': 'Dospela potraživanja',
   'dash.payables': 'Obaveze',
   'dash.payablesHint': 'Dugujemo dobavljačima',
   'dash.inTransit': 'Pošiljke na putu',
@@ -406,7 +406,7 @@ export const sr: Dict = {
   'inv.title': 'Lista faktura',
   'inv.totalReceivables': 'Ukupna potraživanja',
   'inv.current': 'Nenaplaćeno',
-  'inv.overdueShare': 'nenaplaćenog je u docnji',
+  'inv.overdueShare': 'nenaplaćenog iznosa je dospelo',
   'inv.detail': 'Faktura',
   'inv.noInvoice': 'Faktura još nije izdata.',
 
