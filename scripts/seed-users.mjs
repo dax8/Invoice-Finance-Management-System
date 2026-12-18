@@ -35,7 +35,26 @@ const users = [
   })),
 ];
 
+// Existing accounts are found by email so re-running the script resets their password and role data.
+const { data: existingList, error: listError } = await supabase.auth.admin.listUsers({ page: 1, perPage: 1000 });
+if (listError) {
+  console.error('Could not list users:', listError.message);
+  process.exit(1);
+}
+const existing = new Map(existingList.users.map((x) => [x.email, x]));
+
 for (const u of users) {
+  const found = existing.get(u.email);
+  if (found) {
+    const { error } = await supabase.auth.admin.updateUserById(found.id, {
+      password,
+      email_confirm: true,
+      app_metadata: u.app,
+      user_metadata: { full_name: u.full_name },
+    });
+    console.log(error ? `FAIL  ${u.email}: ${error.message}` : `reset ${u.email} (${u.app.role}) - password set to SEED_PASSWORD`);
+    continue;
+  }
   const { error } = await supabase.auth.admin.createUser({
     email: u.email,
     password,
@@ -43,5 +62,5 @@ for (const u of users) {
     app_metadata: u.app,
     user_metadata: { full_name: u.full_name },
   });
-  console.log(error ? `skip  ${u.email}: ${error.message}` : `ok    ${u.email} (${u.app.role})`);
+  console.log(error ? `FAIL  ${u.email}: ${error.message}` : `ok    ${u.email} (${u.app.role})`);
 }

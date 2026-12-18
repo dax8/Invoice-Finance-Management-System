@@ -54,3 +54,12 @@ src/app/(app)         dashboard, purchase-orders, shipments, supplier-payments,
 ```
 
 Prices in `0003_seed.sql` are placeholders – replace them with your real price lists.
+
+
+admin@imatech.example.com (admin)
+ok    tehnomanija@customer.example.com (customer)
+ok    tehnomedija@customer.example.com (customer)
+ok    gigatron@customer.example.com (customer)
+ok    sony@supplier.example.com (supplier)
+ok    samsung@supplier.example.com (supplier)
+ok    lg@supplier.example.com (supplier)
