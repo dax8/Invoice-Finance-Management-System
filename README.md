@@ -24,12 +24,13 @@ All amounts are in **EUR** (single currency, see `src/lib/format.ts`).
 
 1. `npm install`
 2. Create a Supabase project, then run the SQL in `supabase/migrations/` in order (SQL editor or `supabase db push`):
-   `0001_schema.sql`, `0002_rls.sql`, `0003_seed.sql`, optionally `0004_demo_data.sql`, then `0005_grants_and_hardening.sql`.
+   `0001_schema.sql`, `0002_rls.sql`, `0003_seed.sql`, then `0005_grants_and_hardening.sql`.
    (`supabase/setup-all.sql` is all of them concatenated, for one paste into the SQL editor.)
 3. `cp .env.example .env.local` and fill in the URL, anon key, service role key and a `SEED_PASSWORD` (keep it in double quotes; an unquoted `#` cuts the value short).
 4. In Supabase → Authentication, **disable public sign-ups** (users are created by an admin).
-5. `npm run seed:users` creates an admin, one user per customer and one per supplier (see `scripts/seed-users.mjs` for the emails).
-6. `npm run dev` → http://localhost:3000
+5. Optional demo data: paste `supabase/demo/demo_data.sql` into the SQL editor (it resets all orders/invoices/payments first, so only use it in development).
+6. `npm run seed:users` creates an admin, one user per customer and one per supplier (see `scripts/seed-users.mjs` for the emails).
+7. `npm run dev` → http://localhost:3000
 
 Useful checks: `npm run typecheck`, `npm run check:i18n` (every translation key exists in both languages).
 
